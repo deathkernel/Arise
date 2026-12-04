@@ -1,0 +1,6 @@
+{
+  "name":"ARISE","short_name":"ARISE",
+  "description":"Your real-world evolution system",
+  "start_url":"/","display":"standalone",
+  "background_color":"#080b12","theme_color":"#080b12","icons":[]
+}
