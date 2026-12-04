@@ -18,6 +18,13 @@ describe("rank-assigned baseline protocol", () => {
     expect(BASELINE_PROMPTS.find((prompt) => prompt.metricKey === "comfortable-walk-minutes")).toMatchObject({ min: 0, max: 5, step: 1 });
   });
 
+  it("keeps every assigned measurement unit within the baseline schema limit", () => {
+    for (const prompt of BASELINE_PROMPTS) {
+      expect(prompt.unit.length).toBeLessThanOrEqual(40);
+      expect(prompt.protocol.length).toBeLessThanOrEqual(200);
+    }
+  });
+
   it("fails closed when a rank has no approved assessment policy", () => {
     expect(getBaselineProtocol("D")).toBeNull();
     expect(getBaselineProtocol("Monarch")).toBeNull();

@@ -64,8 +64,8 @@ export default function BaselinePage() {
         setAnswers(nextAnswers);
         setComplete(true);
         setProfile(await loadPlayerProfile());
-      } catch (caught) {
-        setError(caught instanceof Error ? caught.message : "The baseline could not be saved locally.");
+      } catch {
+        setError("ARISE could not validate or save this result. Check the assigned task and try again. Your result has not been confirmed as saved.");
       } finally { setBusy(false); }
       return;
     }

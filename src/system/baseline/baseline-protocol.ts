@@ -28,7 +28,7 @@ const RANK_E_PROMPTS: readonly BaselinePrompt[] = [
     title: "Complete the system safety check",
     assignment: "Before any activity, report whether a safety concern is present.",
     help: "Choose YES if you currently have pain, dizziness, fever/illness, unusual discomfort, or any restriction that may make light activity unsafe. Choose NO only if none apply. This is a safety disclosure, not a fitness or readiness score.",
-    unit: "1 = no listed concern; 0 = one or more concerns",
+    unit: "safety flag (0/1)",
     min: 0,
     max: 1,
     step: 1,
