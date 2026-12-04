@@ -45,3 +45,8 @@ Core functionality works without network. Notifications while fully closed canno
 - The decision engine does not invent objectives or progress. Candidate objectives must be produced by trusted domain engines and supported by recorded evidence.
 - Safety and recovery gates take precedence over all assignments.
 - Every decision must be deterministic for the same input and rule version, and must be explainable in the event history.
+
+## Implemented system foundation
+- Baseline assessments are schema-validated, timestamped and evaluated against system-defined required domains; no cross-domain score is fabricated.
+- Domain events use append-only sequencing, duplicate-ID rejection and chronological ordering. Durable IndexedDB persistence and tamper-evident signing remain separate implementation work.
+- Rank reviews require a versioned policy covering time at rank, consistency, mastery, verified evidence and XP. XP alone can never promote a player.
