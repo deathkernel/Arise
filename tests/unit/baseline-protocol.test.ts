@@ -23,9 +23,10 @@ describe("rank-assigned baseline protocol", () => {
     expect(getBaselineProtocol("Monarch")).toBeNull();
   });
 
-  it("keeps the recovery signal non-clinical and bounded", () => {
-    const readiness = BASELINE_PROMPTS.find((prompt) => prompt.metricKey === "recovery-readiness");
-    expect(readiness).toMatchObject({ min: 1, max: 5, step: 1 });
-    expect(readiness?.protocol).toContain("non-clinical");
+  it("uses a factual safety disclosure rather than a player-selected readiness score", () => {
+    const safety = BASELINE_PROMPTS.find((prompt) => prompt.metricKey === "safety-clearance");
+    expect(safety).toMatchObject({ min: 0, max: 1, step: 1 });
+    expect(safety?.protocol).toContain("system determines hold");
+    expect(safety?.title).not.toContain("readiness rating");
   });
 });

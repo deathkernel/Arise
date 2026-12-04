@@ -23,16 +23,16 @@ export const BASELINE_PROTOCOL_VERSION = "2.0";
 
 const RANK_E_PROMPTS: readonly BaselinePrompt[] = [
   {
-    metricKey: "recovery-readiness",
+    metricKey: "safety-clearance",
     domain: "recovery",
-    title: "Complete the system readiness check",
-    assignment: "Report your current recovery readiness before any assigned activity.",
-    help: "1 = very low readiness, 5 = very good readiness. This is a subjective safety signal, not a medical assessment. If you feel unwell or have pain, dizziness, or a restriction that makes light activity unsafe, stop and do not continue.",
-    unit: "rating from 1 to 5",
-    min: 1,
-    max: 5,
+    title: "Complete the system safety check",
+    assignment: "Before any activity, report whether a safety concern is present.",
+    help: "Choose YES if you currently have pain, dizziness, fever/illness, unusual discomfort, or any restriction that may make light activity unsafe. Choose NO only if none apply. This is a safety disclosure, not a fitness or readiness score.",
+    unit: "1 = no listed concern; 0 = one or more concerns",
+    min: 0,
+    max: 1,
     step: 1,
-    protocol: "Rank E system-assigned subjective readiness check; self-reported, non-clinical.",
+    protocol: "Rank E system-assigned binary safety disclosure; player reports symptoms/restrictions, system determines hold.",
   },
   {
     metricKey: "comfortable-walk-minutes",

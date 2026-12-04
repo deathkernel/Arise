@@ -45,8 +45,11 @@ export async function recordBaselineAssessment(
     const evaluation = evaluateBaseline(assessment, assignedProtocol.map((prompt) => prompt.domain));
     if (!evaluation.complete) throw new Error("The system-assigned baseline is incomplete.");
 
-    const readinessScore = measurements.find((item) => item.metricKey === "recovery-readiness")?.value;
-    const readiness = readinessScore !== undefined && readinessScore <= 2 ? "recovery" : "ready";
+    const safetyClearance = measurements.find((item) => item.metricKey === "safety-clearance")?.value;
+    if (safetyClearance !== 1) {
+      throw new Error("A safety concern must be recorded as a system hold, not submitted as a completed baseline.");
+    }
+    const readiness = "ready";
     const history = await ariseDb.events.orderBy("sequence").toArray();
     const nextEvents = appendDomainEvent(history, {
       id: crypto.randomUUID(),
@@ -66,5 +69,29 @@ export async function recordBaselineAssessment(
     await ariseDb.profiles.update("player", { baselineStatus: "complete", readiness });
     await ariseDb.events.add(nextEvents[nextEvents.length - 1]);
     return assessment;
+  });
+}
+
+/** Records a disclosed safety concern and places the system on hold. */
+export async function recordBaselineSafetyHold(
+  concernPresent: boolean,
+  now = new Date().toISOString(),
+): Promise<void> {
+  if (!concernPresent) throw new Error("A safety hold requires a disclosed concern.");
+  await ariseDb.transaction("rw", ariseDb.profiles, ariseDb.events, async () => {
+    const profile = await ariseDb.profiles.get("player");
+    if (!profile) throw new Error("Initialize the system before the safety check.");
+    if (profile.baselineStatus === "complete") {
+      throw new Error("A completed baseline already exists. Existing history is preserved.");
+    }
+    const history = await ariseDb.events.orderBy("sequence").toArray();
+    const nextEvents = appendDomainEvent(history, {
+      id: crypto.randomUUID(),
+      type: "baseline.safety_hold",
+      occurredAt: now,
+      payload: { assignedRank: profile.rank, source: "player_safety_disclosure", concernPresent: true },
+    });
+    await ariseDb.profiles.update("player", { readiness: "blocked" });
+    await ariseDb.events.add(nextEvents[nextEvents.length - 1]);
   });
 }

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { getBaselineProtocol, BASELINE_PROTOCOL_VERSION } from "@/system/baseline/baseline-protocol";
 import type { BaselinePrompt } from "@/system/baseline/baseline-protocol";
 import type { PlayerProfile } from "@/system/initialization/initialization";
-import { recordBaselineAssessment } from "@/storage/baseline-repository";
+import { recordBaselineAssessment, recordBaselineSafetyHold } from "@/storage/baseline-repository";
 import { loadPlayerProfile } from "@/storage/profile-repository";
 
 export default function BaselinePage() {
@@ -16,6 +16,7 @@ export default function BaselinePage() {
   const [answers, setAnswers] = useState<Array<{ metricKey: string; domain: "physical" | "learning" | "discipline" | "skill" | "recovery"; value: number; unit: string; protocol: string }>>([]);
   const [busy, setBusy] = useState(false);
   const [complete, setComplete] = useState(false);
+  const [safetyHold, setSafetyHold] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -27,14 +28,26 @@ export default function BaselinePage() {
 
   const prompts = profile ? getBaselineProtocol(profile.rank) : null;
   const prompt: BaselinePrompt | undefined = prompts?.[step];
-  const submit = async () => {
-    if (!prompt || value.trim() === "") {
+  const submit = async (selectedValue?: number) => {
+    const submittedValue = selectedValue ?? (value.trim() === "" ? NaN : Number(value));
+    if (!prompt || !Number.isFinite(submittedValue)) {
       setError("Report the actual result of the assigned task to continue.");
       return;
     }
-    const numericValue = Number(value);
-    if (!Number.isFinite(numericValue) || numericValue < prompt.min || numericValue > prompt.max || (numericValue - prompt.min) % prompt.step !== 0) {
+    const numericValue = submittedValue;
+    if (numericValue < prompt.min || numericValue > prompt.max || (numericValue - prompt.min) % prompt.step !== 0) {
       setError(`Enter the actual result from ${prompt.min} to ${prompt.max} in steps of ${prompt.step}.`);
+      return;
+    }
+    if (prompt.metricKey === "safety-clearance" && numericValue === 0) {
+      setBusy(true);
+      try {
+        await recordBaselineSafetyHold(true);
+        setSafetyHold(true);
+        setProfile(await loadPlayerProfile());
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : "The safety hold could not be recorded.");
+      } finally { setBusy(false); }
       return;
     }
     const nextAnswers = [...answers, {
@@ -67,7 +80,13 @@ export default function BaselinePage() {
   return <main className="baseline-shell">
     <header className="topbar"><div className="brand-mark">A<span>/</span></div><div><p className="eyebrow">ARISE // PLAYER CALIBRATION</p><h1>BASELINE</h1></div><span className="status-pill">RANK {profile.rank} · LOCAL ONLY</span></header>
     <section className="baseline-panel" style={{ marginTop: 28 }}>
-      {complete ? <>
+      {safetyHold ? <>
+        <p className="eyebrow">SAFETY HOLD // RANK {profile.rank}</p>
+        <h2 className="baseline-question">Assessment paused by the system.</h2>
+        <p className="baseline-help">Your safety disclosure has been recorded locally. ARISE has blocked activity assignments. Do not continue the assessment while the concern is present. Resume only when it is safe to do so; seek appropriate medical advice for concerning or persistent symptoms.</p>
+        <p className="baseline-complete">SYSTEM STATUS: BLOCKED</p>
+        <div className="baseline-actions"><Link className="primary-action baseline-link" href="/">RETURN TO SYSTEM</Link></div>
+      </> : complete ? <>
         <p className="eyebrow">ASSESSMENT RECORDED // POLICY {BASELINE_PROTOCOL_VERSION}</p>
         <h2 className="baseline-question">System calibration complete.</h2>
         <p className="baseline-help">Your rank-assigned task results are saved locally. ARISE will use this evidence to determine the next eligible step. No XP or rank is awarded automatically.</p>
@@ -80,11 +99,19 @@ export default function BaselinePage() {
         <h2 className="baseline-question">{prompt!.title}</h2>
         <p className="baseline-assignment">{prompt!.assignment}</p>
         <p className="baseline-help">{prompt!.help}</p>
-        <label className="baseline-step" htmlFor="baseline-value">ACTUAL RESULT</label>
-        <input id="baseline-value" className="baseline-input" type="number" inputMode="numeric" min={prompt!.min} max={prompt!.max} step={prompt!.step} value={value} onChange={(event) => setValue(event.target.value)} autoFocus />
-        <p className="baseline-unit">{prompt!.unit.toUpperCase()}</p>
+        {prompt!.metricKey === "safety-clearance" ? <>
+          <p className="baseline-step">SAFETY DISCLOSURE</p>
+          <div className="baseline-actions">
+            <button className="primary-action" onClick={() => void submit(0)} disabled={busy}>YES — A CONCERN IS PRESENT</button>
+            <button className="primary-action" onClick={() => void submit(1)} disabled={busy}>NO — NONE APPLY</button>
+          </div>
+        </> : <>
+          <label className="baseline-step" htmlFor="baseline-value">ACTUAL RESULT</label>
+          <input id="baseline-value" className="baseline-input" type="number" inputMode="numeric" min={prompt!.min} max={prompt!.max} step={prompt!.step} value={value} onChange={(event) => setValue(event.target.value)} autoFocus />
+          <p className="baseline-unit">{prompt!.unit.toUpperCase()}</p>
+        </>}
         {error && <p className="baseline-error" role="alert">{error}</p>}
-        <div className="baseline-actions"><button className="primary-action" onClick={submit} disabled={busy}>{busy ? "RECORDING..." : step === prompts.length - 1 ? "SUBMIT RESULTS" : "CONTINUE"}</button></div>
+        {prompt!.metricKey !== "safety-clearance" && <div className="baseline-actions"><button className="primary-action" onClick={() => void submit()} disabled={busy}>{busy ? "RECORDING..." : step === prompts.length - 1 ? "SUBMIT RESULTS" : "CONTINUE"}</button></div>}
       </>}
     </section>
     <p className="baseline-help" style={{ marginTop: 18 }}>The system sets the task and its limits. Report only what you actually completed. Never push through pain, dizziness, or unusual discomfort; stop and seek appropriate advice if needed.</p>

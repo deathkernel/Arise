@@ -60,3 +60,5 @@ Core functionality works without network. Notifications while fully closed canno
 - Further domain-specific objective assignment remains gated until a trusted domain engine and versioned measurement policy exist.
 - Domain events use append-only sequencing, duplicate-ID rejection and chronological ordering. Durable IndexedDB persistence and tamper-evident signing remain separate implementation work.
 - Rank reviews require a versioned policy covering time at rank, consistency, mastery, verified evidence and XP. XP alone can never promote a player.
+
+- Baseline safety is a factual disclosure, not a player-selected readiness score. A disclosed concern creates an append-only safety-hold event and blocks activity assignments; a clear disclosure allows the rank-assigned protocol to continue.
