@@ -19,7 +19,7 @@ Next.js 15, React 19, TypeScript, custom CSS, Framer Motion, Dexie/IndexedDB, Zo
 Mathematics (vectors, statistics, numerical methods), Physics (SI units, kinematics, mechanics), and Human Biology (educational physiology and training-load context). Every formula must state assumptions and units. These educational tools are not medical diagnosis or treatment.
 
 ## Windows setup
-Install Git and a Node.js LTS version compatible with this Next.js release. Clone the repository and run `setup-windows.bat`. The script checks optional language toolchains but does not silently install heavyweight SDKs.
+Install Git and Node.js 22 LTS. Clone the repository, open the ARISE folder and double-click `run.bat` (or run it from Command Prompt). It prepares `.env.local`, installs dependencies, runs the TypeScript check and unit tests, then starts the Next.js development server at `http://localhost:3000`. Keep the terminal window open while using ARISE; press Ctrl+C to stop it. Existing `.env.local` files are preserved.
 
 ## Status
 Initial architecture and bootstrap foundation. Engines described in the design are not considered implemented until code, tests and integration exist.
