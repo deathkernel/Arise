@@ -38,12 +38,20 @@ All calculations state units and assumptions, validate domains, avoid false prec
 Core functionality works without network. Notifications while fully closed cannot be guaranteed without push infrastructure; reconcile pending events on next app launch. No mandatory cloud sync, GPS, camera or microphone.
 
 ## System authority principle
-- The system is the sole authority for objective selection, scheduling, difficulty, progression and rank review.
+- The system is the sole authority for objective selection, assessment assignment, scheduling, difficulty, progression and rank review.
 - The player sees one next action, never a menu of competing objectives.
 - The decision engine returns one result: safety hold, continue the active objective, assign one eligible objective, wait for reassessment, or request baseline initialization.
 - The decision engine does not invent objectives or progress. Candidate objectives must be produced by trusted domain engines and supported by recorded evidence.
 - Safety and recovery gates take precedence over all assignments.
 - Every decision must be deterministic for the same input and rule version, and must be explainable in the event history.
+
+## Rank-assigned baseline policy v2.0
+- The current E-rank protocol assigns one task at a time, including task instructions, limits, units and evidence rules.
+- The player reports only the actual result; the player cannot set duration, difficulty, target or required domains.
+- Baseline submissions are checked against the exact assigned protocol and the player's current rank before storage.
+- A rank without an approved protocol is blocked. ARISE does not scale tasks by guessing from rank names or XP.
+- Readiness is a safety signal, not a medical diagnosis. Activity is optional and must stop for pain, dizziness or unusual discomfort.
+- Existing baseline records are not overwritten or silently reset by this policy update.
 
 ## Implemented system foundation
 - Baseline assessments are schema-validated, timestamped and evaluated against system-defined required domains; no cross-domain score is fabricated.

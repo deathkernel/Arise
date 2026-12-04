@@ -1,17 +1,19 @@
 import { z } from "zod";
+import { RANKS } from "@/system/progression/rank-engine";
 
 export const baselineMeasurementSchema = z.object({
   metricKey: z.string().trim().min(1).max(80),
   domain: z.enum(["physical", "learning", "discipline", "skill", "recovery"]),
   value: z.number().finite().nonnegative(),
-  unit: z.string().trim().min(1).max(24),
-  protocol: z.string().trim().min(3).max(160),
+  unit: z.string().trim().min(1).max(40),
+  protocol: z.string().trim().min(3).max(200),
 });
 
 export const baselineAssessmentSchema = z.object({
   id: z.string().uuid(),
   recordedAt: z.string().datetime({ offset: true }),
   protocolVersion: z.string().trim().min(1).max(32),
+  assignedRank: z.enum(RANKS).optional(),
   measurements: z.array(baselineMeasurementSchema).min(1).max(100),
 }).superRefine((assessment, context) => {
   const keys = assessment.measurements.map((item) => item.metricKey);
@@ -34,7 +36,6 @@ export interface BaselineEvaluation {
   measurementCount: number;
 }
 
-/** Required domains are system policy, never a player-facing choice. */
 export function evaluateBaseline(
   assessment: BaselineAssessment,
   requiredDomains: readonly BaselineDomain[],

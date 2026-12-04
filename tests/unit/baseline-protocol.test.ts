@@ -1,30 +1,31 @@
 import { describe, expect, it } from "vitest";
-import {
-  BASELINE_PROMPTS,
-  BASELINE_PROTOCOL_VERSION,
-  REQUIRED_BASELINE_DOMAINS,
-} from "@/system/baseline/baseline-protocol";
+import { BASELINE_PROMPTS, BASELINE_PROTOCOL_VERSION, getBaselineProtocol, REQUIRED_BASELINE_DOMAINS } from "@/system/baseline/baseline-protocol";
 
-describe("system baseline protocol", () => {
-  it("covers each required domain exactly once", () => {
-    expect(REQUIRED_BASELINE_DOMAINS).toEqual([
-      "physical", "learning", "discipline", "skill", "recovery",
-    ]);
-    expect(new Set(BASELINE_PROMPTS.map((prompt) => prompt.domain)).size).toBe(5);
+describe("rank-assigned baseline protocol", () => {
+  it("assigns one fixed protocol for Rank E", () => {
+    expect(BASELINE_PROTOCOL_VERSION).toBe("2.0");
+    expect(getBaselineProtocol("E")).toEqual(BASELINE_PROMPTS);
+    expect(REQUIRED_BASELINE_DOMAINS).toEqual(["recovery", "physical", "learning", "discipline", "skill"]);
   });
 
-  it("uses bounded, non-diagnostic self-reported measurements", () => {
-    expect(BASELINE_PROTOCOL_VERSION).toBe("1.1");
+  it("defines the task and measurement limits instead of asking the player to choose them", () => {
     for (const prompt of BASELINE_PROMPTS) {
-      expect(prompt.min).toBeGreaterThanOrEqual(0);
+      expect(prompt.assignment.length).toBeGreaterThan(10);
+      expect(prompt.protocol.toLowerCase()).toContain("rank e system-assigned");
       expect(prompt.max).toBeGreaterThan(prompt.min);
       expect(prompt.step).toBeGreaterThan(0);
-      expect(prompt.protocol.toLowerCase()).toContain("self-reported");
     }
+    expect(BASELINE_PROMPTS.find((prompt) => prompt.metricKey === "comfortable-walk-minutes")).toMatchObject({ min: 0, max: 5, step: 1 });
   });
 
-  it("keeps readiness scale bounded to one through five", () => {
+  it("fails closed when a rank has no approved assessment policy", () => {
+    expect(getBaselineProtocol("D")).toBeNull();
+    expect(getBaselineProtocol("Monarch")).toBeNull();
+  });
+
+  it("keeps the recovery signal non-clinical and bounded", () => {
     const readiness = BASELINE_PROMPTS.find((prompt) => prompt.metricKey === "recovery-readiness");
     expect(readiness).toMatchObject({ min: 1, max: 5, step: 1 });
+    expect(readiness?.protocol).toContain("non-clinical");
   });
 });
