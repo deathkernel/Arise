@@ -36,3 +36,12 @@ All calculations state units and assumptions, validate domains, avoid false prec
 
 ## Offline boundary
 Core functionality works without network. Notifications while fully closed cannot be guaranteed without push infrastructure; reconcile pending events on next app launch. No mandatory cloud sync, GPS, camera or microphone.
+
+
+## System authority principle
+- The system is the sole authority for objective selection, scheduling, difficulty, progression and rank review.
+- The player sees one next action, never a menu of competing objectives.
+- The decision engine returns one result: safety hold, continue the active objective, assign one eligible objective, wait for reassessment, or request baseline initialization.
+- The decision engine does not invent objectives or progress. Candidate objectives must be produced by trusted domain engines and supported by recorded evidence.
+- Safety and recovery gates take precedence over all assignments.
+- Every decision must be deterministic for the same input and rule version, and must be explainable in the event history.
