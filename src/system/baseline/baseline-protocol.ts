@@ -84,6 +84,8 @@ const RANK_E_PROMPTS: readonly BaselinePrompt[] = [
   },
 ];
 
+export const BASELINE_PROMPTS = RANK_E_PROMPTS;
+
 const PROTOCOLS: Partial<Record<Rank, readonly BaselinePrompt[]>> = {
   E: RANK_E_PROMPTS,
 };
