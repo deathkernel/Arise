@@ -90,7 +90,8 @@ describe("rank promotion review", () => {
       verifiedEvidenceCount: 0, earnedXp: 999999,
     }, policy);
     expect(result.eligible).toBe(false);
-    expect(result.reasons).toHaveLength(5);
+    expect(result.reasons).toHaveLength(4);
+    expect(result.reasons).not.toContain("XP requirement not met.");
   });
 
   it("keeps the final rank terminal", () => {
