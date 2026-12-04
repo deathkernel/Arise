@@ -21,7 +21,7 @@ export async function ensureDailyWorkoutQuest(now = new Date().toISOString()): P
     }
     const history = await ariseDb.events.orderBy("sequence").toArray();
     const completedSessions = history.filter((event) =>
-      event.type === "workout.quest_completed" && payloadOf(event.payload).completed === true,
+      event.type === "workout.quest_completed" && payloadOf(event.payload).completed === true && payloadOf(event.payload).kind === "training",
     ).length;
     const assignment = assignDailyWorkout(profile.rank, profile.createdAt, completedSessions, now);
     if (assignment.kind !== "assigned") return assignment;
@@ -53,7 +53,7 @@ export async function completeDailyWorkoutQuest(quest: DailyWorkoutQuest, now = 
   await ariseDb.transaction("rw", ariseDb.profiles, ariseDb.events, async () => {
     const profile = await ariseDb.profiles.get("player");
     if (!profile) throw new Error("Initialize ARISE before completing a workout.");
-    if (profile.readiness !== "ready") throw new Error("The system is on hold. Workout completion is blocked.");
+    if (profile.readiness === "blocked" || profile.readiness === "recovery") throw new Error("The system is on hold. Workout completion is blocked.");
     const history = await ariseDb.events.orderBy("sequence").toArray();
     const assigned = history.some((event) =>
       event.type === "workout.quest_assigned" && payloadOf(event.payload).questId === quest.id,
