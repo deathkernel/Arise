@@ -1,22 +1,31 @@
 import { appendDomainEvent } from "@/system/events/event-ledger";
-import { decideFirstObjective, FIRST_OBJECTIVE_POLICY_VERSION } from "@/system/objectives/first-objective";
+import { decideOutcomeSetup, OUTCOME_SETUP_POLICY_VERSION } from "@/system/objectives/first-objective";
 import { ariseDb } from "@/storage/database";
 import type { SystemObjective } from "@/system/decision-engine";
 
-const OBJECTIVE_ID = "first-outcome-definition";
-
-export async function ensureFirstObjective(now = new Date().toISOString()): Promise<SystemObjective | null> {
+export async function ensureCurrentObjective(now = new Date().toISOString()): Promise<SystemObjective | null> {
   return ariseDb.transaction("rw", ariseDb.profiles, ariseDb.objectives, ariseDb.events, async () => {
     const profile = await ariseDb.profiles.get("player");
     if (!profile) throw new Error("Initialize the system before assigning objectives.");
-    const decision = decideFirstObjective(profile);
-    if (decision.kind !== "define_outcome") return null;
+    if (profile.activeObjectiveId) {
+      const active = await ariseDb.objectives.get(profile.activeObjectiveId);
+      if (!active || active.status !== "active") throw new Error("The active objective reference is inconsistent. Existing history was preserved.");
+      return active;
+    }
 
-    const existing = await ariseDb.objectives.get(OBJECTIVE_ID);
-    if (existing) return existing;
+    const decision = decideOutcomeSetup(profile);
+    if (decision.kind !== "define_outcome" && decision.kind !== "define_evidence") return null;
+    const existing = await ariseDb.objectives.get(decision.objectiveId);
+    if (existing) {
+      if (existing.status === "active") {
+        await ariseDb.profiles.update("player", { activeObjectiveId: existing.id });
+        return existing;
+      }
+      throw new Error("This objective already has a history record. It will not be recreated.");
+    }
 
     const objective: SystemObjective = {
-      id: OBJECTIVE_ID,
+      id: decision.objectiveId,
       title: decision.title,
       description: decision.description,
       priority: 100,
@@ -28,7 +37,7 @@ export async function ensureFirstObjective(now = new Date().toISOString()): Prom
       id: crypto.randomUUID(),
       type: "objective.assigned",
       occurredAt: now,
-      payload: { objectiveId: objective.id, policyVersion: FIRST_OBJECTIVE_POLICY_VERSION, source: "system" },
+      payload: { objectiveId: objective.id, policyVersion: OUTCOME_SETUP_POLICY_VERSION, source: "system" },
     });
     await ariseDb.objectives.add(objective);
     await ariseDb.profiles.update("player", { activeObjectiveId: objective.id });
@@ -37,27 +46,33 @@ export async function ensureFirstObjective(now = new Date().toISOString()): Prom
   });
 }
 
-export async function completeFirstObjective(outcome: string, now = new Date().toISOString()): Promise<void> {
-  const normalized = outcome.trim();
+export async function completeCurrentObjective(result: string, now = new Date().toISOString()): Promise<void> {
+  const normalized = result.trim();
   if (normalized.length < 12 || normalized.length > 240) {
-    throw new Error("Describe one clear outcome in 12 to 240 characters.");
+    throw new Error("Enter a clear response between 12 and 240 characters.");
   }
 
   await ariseDb.transaction("rw", ariseDb.profiles, ariseDb.objectives, ariseDb.events, async () => {
     const profile = await ariseDb.profiles.get("player");
-    const objective = await ariseDb.objectives.get(OBJECTIVE_ID);
-    if (!profile || !objective || objective.status !== "active" || profile.activeObjectiveId !== OBJECTIVE_ID) {
-      throw new Error("The first objective is not active. Existing history has been preserved.");
-    }
+    if (!profile?.activeObjectiveId) throw new Error("There is no active objective. Existing history has been preserved.");
+    const objective = await ariseDb.objectives.get(profile.activeObjectiveId);
+    if (!objective || objective.status !== "active") throw new Error("The active objective could not be verified.");
+    const update = objective.id === "first-outcome-definition"
+      ? { primaryOutcome: normalized, activeObjectiveId: null }
+      : objective.id === "success-evidence-definition" && profile.primaryOutcome
+        ? { primaryOutcomeEvidence: normalized, activeObjectiveId: null }
+        : null;
+    if (!update) throw new Error("This objective has no supported completion handler.");
+
     const history = await ariseDb.events.orderBy("sequence").toArray();
     const appended = appendDomainEvent(history, {
       id: crypto.randomUUID(),
       type: "objective.completed",
       occurredAt: now,
-      payload: { objectiveId: OBJECTIVE_ID, result: normalized, policyVersion: FIRST_OBJECTIVE_POLICY_VERSION },
+      payload: { objectiveId: objective.id, result: normalized, policyVersion: OUTCOME_SETUP_POLICY_VERSION },
     });
-    await ariseDb.profiles.update("player", { primaryOutcome: normalized, activeObjectiveId: null });
-    await ariseDb.objectives.update(OBJECTIVE_ID, { status: "completed" });
+    await ariseDb.profiles.update("player", update);
+    await ariseDb.objectives.update(objective.id, { status: "completed" });
     await ariseDb.events.add(appended[appended.length - 1]);
   });
 }

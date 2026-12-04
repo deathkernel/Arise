@@ -37,7 +37,6 @@ All calculations state units and assumptions, validate domains, avoid false prec
 ## Offline boundary
 Core functionality works without network. Notifications while fully closed cannot be guaranteed without push infrastructure; reconcile pending events on next app launch. No mandatory cloud sync, GPS, camera or microphone.
 
-
 ## System authority principle
 - The system is the sole authority for objective selection, scheduling, difficulty, progression and rank review.
 - The player sees one next action, never a menu of competing objectives.
@@ -48,5 +47,8 @@ Core functionality works without network. Notifications while fully closed canno
 
 ## Implemented system foundation
 - Baseline assessments are schema-validated, timestamped and evaluated against system-defined required domains; no cross-domain score is fabricated.
+- Outcome setup policy v1.1 asks for the player's intended outcome, then an observable success-evidence definition. It does not infer goal domains from free text or incomparable baseline metrics.
+- Both setup objectives are persisted locally with append-only assignment/completion events; completion does not award XP or rank.
+- Further domain-specific objective assignment remains gated until a trusted domain engine and versioned measurement policy exist.
 - Domain events use append-only sequencing, duplicate-ID rejection and chronological ordering. Durable IndexedDB persistence and tamper-evident signing remain separate implementation work.
 - Rank reviews require a versioned policy covering time at rank, consistency, mastery, verified evidence and XP. XP alone can never promote a player.
