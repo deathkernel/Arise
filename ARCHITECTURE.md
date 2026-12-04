@@ -62,3 +62,5 @@ Core functionality works without network. Notifications while fully closed canno
 - Rank reviews require a versioned policy covering time at rank, consistency, mastery, verified evidence and XP. XP alone can never promote a player.
 
 - Baseline safety is a factual disclosure, not a player-selected readiness score. A disclosed concern creates an append-only safety-hold event and blocks activity assignments; a clear disclosure allows the rank-assigned protocol to continue.
+
+- An accidental safety disclosure can be corrected only through an explicit confirmation that no listed safety concern currently applies. The correction is appended as `baseline.safety_hold_corrected`; the original hold event is never deleted or rewritten. If any concern remains, the system stays blocked.

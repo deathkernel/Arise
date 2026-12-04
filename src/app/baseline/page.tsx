@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { getBaselineProtocol, BASELINE_PROTOCOL_VERSION } from "@/system/baseline/baseline-protocol";
 import type { BaselinePrompt } from "@/system/baseline/baseline-protocol";
 import type { PlayerProfile } from "@/system/initialization/initialization";
-import { recordBaselineAssessment, recordBaselineSafetyHold } from "@/storage/baseline-repository";
+import { correctBaselineSafetyHold, recordBaselineAssessment, recordBaselineSafetyHold } from "@/storage/baseline-repository";
 import { loadPlayerProfile } from "@/storage/profile-repository";
 
 export default function BaselinePage() {
@@ -17,6 +17,7 @@ export default function BaselinePage() {
   const [busy, setBusy] = useState(false);
   const [complete, setComplete] = useState(false);
   const [safetyHold, setSafetyHold] = useState(false);
+  const [reviewingCorrection, setReviewingCorrection] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -86,7 +87,33 @@ export default function BaselinePage() {
         <h2 className="baseline-question">Assessment paused by the system.</h2>
         <p className="baseline-help">Your safety disclosure has been recorded locally. ARISE has blocked activity assignments. Do not continue the assessment while the concern is present. Resume only when it is safe to do so; seek appropriate medical advice for concerning or persistent symptoms.</p>
         <p className="baseline-complete">SYSTEM STATUS: BLOCKED</p>
-        <div className="baseline-actions"><Link className="primary-action baseline-link" href="/">RETURN TO SYSTEM</Link></div>
+        {!reviewingCorrection ? <>
+          <p className="baseline-help">If you selected YES by mistake, you can review that disclosure. This does not remove the original record and must not be used to bypass a real safety concern.</p>
+          <div className="baseline-actions">
+            <button className="primary-action" onClick={() => setReviewingCorrection(true)}>REVIEW MY DISCLOSURE</button>
+            <Link className="primary-action baseline-link" href="/">RETURN TO SYSTEM</Link>
+          </div>
+        </> : <>
+          <p className="baseline-step">CORRECTION CONFIRMATION</p>
+          <h3 className="baseline-question" style={{ fontSize: 22 }}>Do none of these concerns apply to you right now?</h3>
+          <p className="baseline-help">Pain, dizziness, fever or illness, unusual discomfort, or any restriction that could make light activity unsafe. If any concern applies, do not correct the disclosure; keep the system paused.</p>
+          <div className="baseline-actions">
+            <button className="primary-action" disabled={busy} onClick={async () => {
+              setBusy(true);
+              setError(null);
+              try {
+                await correctBaselineSafetyHold(true);
+                setProfile(await loadPlayerProfile());
+                setSafetyHold(false);
+                setReviewingCorrection(false);
+              } catch (caught) {
+                setError(caught instanceof Error ? caught.message : "The correction could not be recorded.");
+              } finally { setBusy(false); }
+            }}>{busy ? "RECORDING CORRECTION..." : "CONFIRM — NO CONCERN APPLIES"}</button>
+            <button className="primary-action" disabled={busy} onClick={() => setReviewingCorrection(false)}>KEEP SYSTEM PAUSED</button>
+          </div>
+        </>}
+        {error && <p className="baseline-error" role="alert">{error}</p>}
       </> : complete ? <>
         <p className="eyebrow">ASSESSMENT RECORDED // POLICY {BASELINE_PROTOCOL_VERSION}</p>
         <h2 className="baseline-question">System calibration complete.</h2>
