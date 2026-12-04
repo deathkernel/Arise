@@ -23,6 +23,7 @@ export default function BaselinePage() {
     void loadPlayerProfile().then((current) => {
       setProfile(current);
       if (current?.baselineStatus === "complete") setComplete(true);
+      if (current?.readiness === "blocked") setSafetyHold(true);
     }).catch(() => setError("Local profile could not be read.")).finally(() => setLoaded(true));
   }, []);
 
