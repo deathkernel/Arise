@@ -15,3 +15,8 @@
 .baseline-error{color:#ff9a9a;font-size:12px}
 .baseline-complete{color:#9be7c0;font-size:12px;letter-spacing:.12em}
 @media(max-width:480px){.baseline-shell{padding-top:20px}.baseline-panel{padding:24px 18px}}
+
+
+.outcome-input { min-height: 132px; resize: vertical; }
+.field-label { display: block; margin: 22px 0 8px; color: var(--text-muted, #9aa4b2); font-size: 0.75rem; letter-spacing: .12em; }
+.back-link { display: inline-block; margin-top: 22px; color: #9aa4b2; text-decoration: none; font-size: .75rem; letter-spacing: .12em; }
