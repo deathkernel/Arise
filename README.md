@@ -13,7 +13,7 @@ ARISE uses fictional system-style presentation only. Quests, training, assessmen
 - Clear distinction between self-reported, app-verified and coach/independently verified results.
 
 ## Technology
-Next.js 15, React 19, TypeScript, Tailwind CSS, Framer Motion, Dexie/IndexedDB, Zod, Recharts, Vitest, Playwright and PWA support.
+Next.js 15, React 19, TypeScript, custom CSS, Framer Motion, Dexie/IndexedDB, Zod, Recharts, Vitest, Playwright and PWA support.
 
 ## Scientific layer
 Mathematics (vectors, statistics, numerical methods), Physics (SI units, kinematics, mechanics), and Human Biology (educational physiology and training-load context). Every formula must state assumptions and units. These educational tools are not medical diagnosis or treatment.
